@@ -1,0 +1,24 @@
+# Let Codex run kago's read commands outside the sandbox without asking.
+# kago reads the token from the OS keyring, which the Codex sandbox cannot read.
+# Write commands (update, update-many, create, delete) are not listed, so Codex still asks.
+prefix_rule(
+    pattern = ["kago", ["list", "get", "resources"]],
+    decision = "allow",
+    justification = "kago の読み取りのコマンドは、Bカートのデータを変更しない",
+    match = [
+        "kago list orders --limit 1",
+        "kago get user",
+        "kago resources",
+    ],
+    not_match = [
+        "kago update product_stock AK-M --data @stock.json --yes",
+        "kago delete webhooks 1 --yes",
+        "kago auth login",
+    ],
+)
+
+prefix_rule(
+    pattern = ["kago", "auth", "status"],
+    decision = "allow",
+    justification = "kago auth status は、保存したトークンで接続できるかを確認するだけである",
+)

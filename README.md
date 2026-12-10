@@ -249,6 +249,12 @@ Copy each skill folder to the following location.
 
 To let an AI agent only read data, for example in a training session, copy only `kago-read` and give the token only `-read` scopes.
 
+### Codex sandbox
+
+Codex runs commands in a sandbox. On Windows, the sandbox runs them as a separate Windows user, so `kago` cannot read the token that you saved with `kago auth login`, and it reports that no token is set. The `kago-read` skill tells the agent to run `kago` outside the sandbox.
+
+To let Codex run the read commands (`kago list`, `kago get`, `kago resources`, and `kago auth status`) outside the sandbox without asking each time, copy `codex/rules/kago-read.rules` to `~/.codex/rules/` (`%USERPROFILE%\.codex\rules\` on Windows) and restart Codex. The write commands are not in the rules, so Codex still asks before it runs them.
+
 ## Release process
 
 This section is for kago-cli developers publishing a new version.
