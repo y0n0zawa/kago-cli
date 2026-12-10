@@ -134,10 +134,12 @@ fn auth_login(token_stdin: bool) -> Result<(), Error> {
     let raw = if token_stdin {
         read_stdin()?
     } else {
-        rpassword::prompt_password(
-            "Bカートのアクセストークンを貼り付けて Enter を押してください（画面には表示されません）: ",
-        )
-        .map_err(|e| {
+        // rpassword's prompt writes UTF-8 bytes, which a Windows console shows garbled.
+        // std's stderr converts to UTF-16 for the console.
+        eprint!(
+            "Bカートのアクセストークンを貼り付けて Enter を押してください（画面には表示されません）: "
+        );
+        rpassword::read_password().map_err(|e| {
             Error::Usage(format!(
                 "トークンを入力できませんでした: {e}。--token-stdin を付けると標準入力から読みます。"
             ))
