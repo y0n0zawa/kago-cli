@@ -55,7 +55,7 @@ The operations available for each resource follow the API. For example, orders (
 
 ### Build from source
 
-With Rust 1.88 or later installed, you can also install it with this command.
+With Rust 1.100 or later installed, you can also install it with this command.
 
 ```
 cargo install --git https://github.com/y0n0zawa/kago-cli

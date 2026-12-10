@@ -2,7 +2,7 @@
 name = "kago-cli"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.100"
 description = "Command-line tool for the B-Cart API V1"
 license = "MIT"
 repository = "https://github.com/y0n0zawa/kago-cli"
