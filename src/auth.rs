@@ -1,13 +1,8 @@
-//! Loads the token. The token value is never displayed.
-
-use std::fmt;
-
 use crate::error::Error;
 
 const KEYRING_SERVICE: &str = "kago";
 const KEYRING_USER: &str = "default";
 
-/// Where the token was read from.
 #[derive(Clone, Copy, Debug)]
 pub enum TokenSource {
     Env,
@@ -23,7 +18,6 @@ impl TokenSource {
     }
 }
 
-/// An API token. Its value is hidden even in Debug output.
 pub struct Token {
     secret: String,
     source: TokenSource,
@@ -56,13 +50,6 @@ impl Token {
     }
 }
 
-impl fmt::Debug for Token {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Token(***)")
-    }
-}
-
-/// Reads the token from KAGO_TOKEN, or from the OS keyring when it is not set.
 pub fn load_token() -> Result<Token, Error> {
     if let Ok(value) = std::env::var("KAGO_TOKEN")
         && !value.trim().is_empty()
@@ -79,7 +66,6 @@ pub fn load_token() -> Result<Token, Error> {
     }
 }
 
-/// Saves the token in the OS keyring.
 pub fn save_token(raw: &str) -> Result<(), Error> {
     if raw.trim().is_empty() {
         return Err(Error::Usage("トークンが入力されていません。".to_string()));
@@ -91,12 +77,16 @@ pub fn save_token(raw: &str) -> Result<(), Error> {
         .map_err(|e| Error::Auth(format!("キーリングに保存できませんでした: {e}")))
 }
 
-/// Deletes the token from the keyring. Returns false when none was saved.
-pub fn delete_token() -> Result<bool, Error> {
+pub enum Deleted {
+    Removed,
+    NotFound,
+}
+
+pub fn delete_token() -> Result<Deleted, Error> {
     require_keyring()?;
     match keyring_entry().and_then(|entry| entry.delete_credential()) {
-        Ok(()) => Ok(true),
-        Err(keyring::Error::NoEntry) => Ok(false),
+        Ok(()) => Ok(Deleted::Removed),
+        Err(keyring::Error::NoEntry) => Ok(Deleted::NotFound),
         Err(e) => Err(Error::Auth(format!(
             "キーリングから削除できませんでした: {e}"
         ))),

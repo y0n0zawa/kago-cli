@@ -1,15 +1,10 @@
 use std::fmt;
 
-/// Why kago failed. Each kind has its own exit code.
 #[derive(Debug)]
 pub enum Error {
-    /// The arguments or input are invalid.
     Usage(String),
-    /// There is no token, or the API rejected authentication.
     Auth(String),
-    /// The API returned an error.
     Api(String),
-    /// Could not connect to the API.
     Network(String),
 }
 

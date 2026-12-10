@@ -1,5 +1,3 @@
-//! Sends requests to the API and returns the responses as JSON.
-
 use std::thread::sleep;
 use std::time::Duration;
 
@@ -18,7 +16,6 @@ const MAX_WAIT_SECS: u64 = 300;
 const DEFAULT_WAIT_SECS: u64 = 60;
 const MAX_ERROR_BODY_CHARS: usize = 2000;
 
-/// The base URL to send to. The KAGO_API_URL environment variable overrides it.
 pub fn base_url() -> Result<String, Error> {
     let url = std::env::var("KAGO_API_URL").unwrap_or_else(|_| DEFAULT_API_URL.to_string());
     if !(url.starts_with("https://") || url.starts_with("http://")) {
@@ -36,13 +33,11 @@ pub struct Client {
 }
 
 impl Client {
-    /// Builds a client from the environment variables and the keyring.
     pub fn from_env() -> Result<Self, Error> {
         let base = base_url()?;
         let token = auth::load_token()?;
         // ring is used because it builds for Windows ARM with only a C compiler.
         // rustls deprecates it because it lacks post-quantum key exchange.
-        // install_default fails only when a default provider is already installed.
         #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let http = reqwest::blocking::Client::builder()

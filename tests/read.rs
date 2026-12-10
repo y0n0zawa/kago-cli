@@ -22,7 +22,6 @@ fn list_sends_token_and_encoded_filters() {
             .query_param("limit", "5")
             .query_param("offset", "10")
             .query_param("fields", "id,code")
-            // 完了 is sent URL-encoded
             .is_true(|req| {
                 req.uri()
                     .query()
@@ -340,7 +339,7 @@ fn rate_limit_gives_up_after_three_retries() {
     let server = MockServer::start();
     let limited = server.mock(|when, then| {
         when.path("/api/v1/orders");
-        then.status(429).header("Retry-After", "1").body("{}");
+        then.status(429).header("Retry-After", "0").body("{}");
     });
 
     kago_with_token(&server)

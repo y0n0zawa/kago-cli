@@ -1,13 +1,10 @@
-//! Builds API requests as values. The client sends them.
-
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use serde_json::Value;
 
 use crate::error::Error;
 use crate::registry::{Op, Resource};
 
-/// Encodes everything except RFC 3986 unreserved characters, including multibyte characters and `[` `]`.
-const COMPONENT: &AsciiSet = &NON_ALPHANUMERIC
+const ENCODE_ALL_BUT_UNRESERVED: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'-')
     .remove(b'.')
     .remove(b'_')
@@ -55,19 +52,18 @@ impl Request {
         let mut url = base.trim_end_matches('/').to_string();
         for segment in &self.segments {
             url.push('/');
-            url.extend(utf8_percent_encode(segment, COMPONENT));
+            url.extend(utf8_percent_encode(segment, ENCODE_ALL_BUT_UNRESERVED));
         }
         for (i, (key, value)) in self.query.iter().enumerate() {
             url.push(if i == 0 { '?' } else { '&' });
-            url.extend(utf8_percent_encode(key, COMPONENT));
+            url.extend(utf8_percent_encode(key, ENCODE_ALL_BUT_UNRESERVED));
             url.push('=');
-            url.extend(utf8_percent_encode(value, COMPONENT));
+            url.extend(utf8_percent_encode(value, ENCODE_ALL_BUT_UNRESERVED));
         }
         url
     }
 }
 
-/// Turns only the operations the table allows into a request.
 pub fn plan(
     resource: &Resource,
     op: Op,
@@ -75,7 +71,6 @@ pub fn plan(
     query: Vec<(String, String)>,
     body: Option<Value>,
 ) -> Result<Request, Error> {
-    resource.require(op)?;
     let key = key.filter(|k| !k.trim().is_empty());
     let mut segments = vec![resource.name.to_string()];
     match (op.takes_key(), resource.key.field(), key) {
@@ -113,7 +108,6 @@ pub fn plan(
     })
 }
 
-/// A bulk update body must have the shape `{"<resource>": [{"<key>": ..}, ..]}`.
 fn check_bulk_body(resource: &Resource, body: &Value) -> Result<(), Error> {
     let name = resource.name;
     let field = resource.key.field().unwrap_or("id");

@@ -20,8 +20,8 @@ use output::{Format, pretty};
 use registry::{Op, RESOURCES, Resource};
 use request::{Request, plan};
 
-/// Records fetched per request with --all. The API maximum.
-const PAGE_SIZE: usize = 100;
+const API_MAX_LIMIT: usize = 100;
+const UTF8_BOM: char = '\u{feff}';
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
@@ -71,7 +71,6 @@ fn run(command: Command) -> Result<(), Error> {
     }
 }
 
-/// Operations other than list. Errors in the operation, key, or body stop before the token is read.
 fn run_op(
     resource: &str,
     op: Op,
@@ -86,7 +85,6 @@ fn run_op(
     execute(&request, yes)
 }
 
-/// Without --yes, a write sends nothing and only shows what it would send. It does not read the token either.
 fn execute(request: &Request, yes: bool) -> Result<(), Error> {
     if request.op.is_write() && !yes {
         let dry_run = json!({
@@ -105,7 +103,6 @@ fn execute(request: &Request, yes: bool) -> Result<(), Error> {
     write_stdout(pretty(&response).as_bytes())
 }
 
-/// Reads the --data value as JSON. A leading @ reads a file, and - reads standard input.
 fn read_data(source: &str) -> Result<Value, Error> {
     let text = if source == "-" {
         read_stdin()?
@@ -121,8 +118,7 @@ fn read_data(source: &str) -> Result<Value, Error> {
     } else {
         source.to_string()
     };
-    // Windows Notepad and similar editors put a BOM at the start of UTF-8 files.
-    serde_json::from_str(text.trim_start_matches('\u{feff}'))
+    serde_json::from_str(text.trim_start_matches(UTF8_BOM))
         .map_err(|e| Error::Usage(format!("--data を JSON として読めませんでした: {e}")))
 }
 
@@ -173,10 +169,9 @@ fn auth_status() -> Result<(), Error> {
 }
 
 fn auth_logout() -> Result<(), Error> {
-    if auth::delete_token()? {
-        eprintln!("kago: キーリングからトークンを削除しました。");
-    } else {
-        eprintln!("kago: キーリングに保存されたトークンはありません。");
+    match auth::delete_token()? {
+        auth::Deleted::Removed => eprintln!("kago: キーリングからトークンを削除しました。"),
+        auth::Deleted::NotFound => eprintln!("kago: キーリングに保存されたトークンはありません。"),
     }
     note_env_token();
     Ok(())
@@ -222,11 +217,10 @@ fn list(args: ListArgs) -> Result<(), Error> {
     }
 }
 
-/// Fetches 100 records at a time and stops at a page with fewer than 100. Leaves out meta.
 fn list_all(resource: &Resource, query: Vec<(String, String)>) -> Result<Value, Error> {
     let page = |offset: usize| {
         let mut query = query.clone();
-        query.push(("limit".to_string(), PAGE_SIZE.to_string()));
+        query.push(("limit".to_string(), API_MAX_LIMIT.to_string()));
         query.push(("offset".to_string(), offset.to_string()));
         plan(resource, Op::List, None, query, None)
     };
@@ -239,7 +233,7 @@ fn list_all(resource: &Resource, query: Vec<(String, String)>) -> Result<Value, 
         let rows = output::records(resource.name, &response)?;
         let count = rows.len();
         records.extend(rows.into_iter().cloned());
-        if count < PAGE_SIZE {
+        if count < API_MAX_LIMIT {
             break;
         }
         request = page(records.len())?;
@@ -249,7 +243,6 @@ fn list_all(resource: &Resource, query: Vec<(String, String)>) -> Result<Value, 
     Ok(Value::Object(merged))
 }
 
-/// When the returned count is below meta.total, explains how to fetch the rest.
 fn note_remaining(resource: &Resource, response: &Value, offset: u64) {
     let Some(total) = response.pointer("/meta/total").and_then(Value::as_u64) else {
         return;
@@ -265,7 +258,6 @@ fn note_remaining(resource: &Resource, response: &Value, offset: u64) {
     }
 }
 
-/// Turns `--param KEY=VALUE` into query pairs. Values stay unencoded.
 fn parse_params(params: &[String]) -> Result<Vec<(String, String)>, Error> {
     params
         .iter()
@@ -322,8 +314,8 @@ fn print_resources(format: ResourcesFormat) -> Result<(), Error> {
                 "label": r.label,
                 "key": r.key.field(),
                 "ops": r.ops.iter().map(|op| op.name()).collect::<Vec<_>>(),
-                "read_scope": r.read_scope.as_str(),
-                "write_scope": r.write_scope.map(|s| s.as_str()),
+                "read_scope": r.read_scope(),
+                "write_scope": r.write_scope(),
             })
         })
         .collect();

@@ -1,5 +1,3 @@
-//! Writes list responses as json, ndjson, or csv.
-
 use clap::ValueEnum;
 use serde_json::Value;
 
@@ -14,7 +12,6 @@ pub enum Format {
 
 const BOM: &[u8] = b"\xEF\xBB\xBF";
 
-/// The rows under the resource-name key of a response. A single object instead of an array counts as one row.
 pub fn records<'a>(resource: &str, response: &'a Value) -> Result<Vec<&'a Value>, Error> {
     match response.get(resource) {
         Some(Value::Array(items)) => Ok(items.iter().collect()),
@@ -52,7 +49,6 @@ pub fn pretty(value: &Value) -> String {
     text
 }
 
-/// Columns are the keys of all rows in the order they first appear. Nested values become JSON strings.
 fn csv(records: &[&Value]) -> Result<Vec<u8>, Error> {
     let mut columns: Vec<&str> = Vec::new();
     let mut rows = Vec::with_capacity(records.len());

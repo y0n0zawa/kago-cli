@@ -5,10 +5,8 @@ use assert_cmd::assert::Assert;
 use httpmock::{Mock, MockServer};
 use serde_json::Value;
 
-/// The token used in tests. It must never appear in any output.
 pub const TOKEN: &str = "kago-test-token-7f3a9c";
 
-/// A kago command that never touches the production API, environment variables, or the OS keyring.
 pub fn kago(server: &MockServer) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_kago"));
     cmd.env("KAGO_API_URL", server.url("/api/v1"))
@@ -23,7 +21,6 @@ pub fn kago_with_token(server: &MockServer) -> Command {
     cmd
 }
 
-/// Answers every request. The call count proves that nothing was sent.
 pub fn catch_all(server: &MockServer) -> Mock<'_> {
     server.mock(|_, then| {
         then.status(200).body("{}");
